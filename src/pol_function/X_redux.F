@@ -147,10 +147,10 @@ subroutine X_redux(iq,what,X_par,v_env_par,Xw,X)
       YAMBO_ALLOC_GPU_SOURCE(DEV_VAR(work%blc),work%blc)
    endif
    !
-   call environ_vcoul(q_pt(iq,:),v_environ,.false.)
+   call environ_vcoul(iq,q_pt(iq,:),v_environ,.false.)
    !!
    !! debug
-   !call environ_vcoul(q_pt(iq,:),v_environ,.true.)
+   !call environ_vcoul(iq,q_pt(iq,:),v_environ,.true.)
    !call environ_test(q_pt(iq,:),v_environ,"onsager")
    !
  endif

@@ -21,7 +21,7 @@
 ! Software Foundation, Inc., 59 Temple Place - Suite 330,Boston, 
 ! MA 02111-1307, USA or visit http://www.gnu.org/copyleft/gpl.txt.
 !
-subroutine environ_vcoul(q,v_environ,lcomp_asympt)
+subroutine environ_vcoul(iq,q,v_environ,lcomp_asympt)
  !
  ! Here the effective Coulomb potential in the presence of 
  ! a polarizable continuum is initialized, according to:
@@ -42,13 +42,14 @@ subroutine environ_vcoul(q,v_environ,lcomp_asympt)
  use linear_algebra, ONLY:INV
  use interfaces,     ONLY:LINEAR_ALGEBRA_driver,MATRIX_duplicate
  use environ_m,      ONLY:l_environ,eps_env_RL, eps0, A0
- use R_lattice,      ONLY:b,G_m_G,g_vec,ng_vec,q_norm,minus_G
+ use R_lattice,      ONLY:b,G_m_G,g_vec,ng_vec,q_norm,minus_G,bare_qpg_untruncated
  use devxlib,        ONLY:devxlib_memcpy_h2d
  use gpu_m,          ONLY:have_gpu
  !
 #include<dev_defs.h>
 #include<y_memory.h>
  !
+ integer,          intent(in)    :: iq
  real(SP),         intent(in)    :: q(3)
  type(PAR_matrix), intent(inout) :: v_environ
  logical,          intent(in)    :: lcomp_asympt
@@ -57,7 +58,7 @@ subroutine environ_vcoul(q,v_environ,lcomp_asympt)
  !
  integer     :: ig1,ig2,ng_loc,ig_m_g
  real(SP)    :: bare_qpg_v1(3),bare_qpg_v2(3),q_loc(3),q_vers(3),scal,scalp
- logical     :: l_this_is_q0,compute_on_gpu
+ logical     :: l_this_is_q0,compute_on_gpu,l_coulomb_truncation
  complex(SP) :: ctmp(1)
  complex(DP) :: dp_dummy
  real(SP), allocatable :: g_vec_loc(:,:)
@@ -71,6 +72,9 @@ subroutine environ_vcoul(q,v_environ,lcomp_asympt)
  if (allocated(v_environ%blc_d)) compute_on_gpu=.true.
  !
  if (v_environ%Nb/=1) call error(' [ENVIRON] Nb > 1 not implemented')
+ !
+ l_coulomb_truncation=allocated(bare_qpg_untruncated)
+ if (l_coulomb_truncation) l_coulomb_truncation=size(bare_qpg_untruncated)>0
  !
  call section('=','building v_environ')
  !

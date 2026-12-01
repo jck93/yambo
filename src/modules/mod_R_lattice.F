@@ -176,7 +176,6 @@ module R_lattice
  character(schlen)       :: cut_description
  !
  complex(SP),allocatable :: bare_qpg(:,:)
- complex(SP),allocatable :: bare_qpg_untruncated(:,:)
  complex(SP),allocatable DEV_ATTR :: bare_qpg_d(:,:)
  !
  logical                 :: CUTOFF_plus_RIM

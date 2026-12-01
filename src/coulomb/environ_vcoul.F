@@ -42,7 +42,8 @@ subroutine environ_vcoul(iq,q,v_environ,lcomp_asympt)
  use linear_algebra, ONLY:INV
  use interfaces,     ONLY:LINEAR_ALGEBRA_driver,MATRIX_duplicate
  use environ_m,      ONLY:l_environ,eps_env_RL, eps0, A0
- use R_lattice,      ONLY:b,G_m_G,g_vec,ng_vec,q_norm,minus_G,bare_qpg_untruncated
+ use drivers,        ONLY:l_col_cut
+ use R_lattice,      ONLY:b,G_m_G,g_vec,ng_vec,q_norm,minus_G,bare_qpg
  use devxlib,        ONLY:devxlib_memcpy_h2d
  use gpu_m,          ONLY:have_gpu
  !
@@ -72,9 +73,6 @@ subroutine environ_vcoul(iq,q,v_environ,lcomp_asympt)
  if (allocated(v_environ%blc_d)) compute_on_gpu=.true.
  !
  if (v_environ%Nb/=1) call error(' [ENVIRON] Nb > 1 not implemented')
- !
- l_coulomb_truncation=allocated(bare_qpg_untruncated)
- if (l_coulomb_truncation) l_coulomb_truncation=size(bare_qpg_untruncated)>0
  !
  call section('=','building v_environ')
  !
@@ -158,6 +156,40 @@ subroutine environ_vcoul(iq,q,v_environ,lcomp_asympt)
  ! compute v_environ
  !
  call LINEAR_ALGEBRA_driver(INV,M_slk=v_environ)
+ !                                                                 
+ !                                                                 
+ if (l_col_cut) then
+   ! subtract bare Coulomb from screened interaction to obtain reaction field
+   do ig2=v_environ%cols(1),v_environ%cols(2)
+     do ig1=v_environ%rows(1),v_environ%rows(2)
+       if (ig1 == ig2) then
+         bare_qpg_v1(:)=q_loc(:) + g_vec_loc(:,ig1)
+         v_environ%blc(ig1, ig1) = v_environ(ig1, ig2) - 4*pi / dot_product(bare_qpg_v1, bare_qpg_v1)
+       end if
+     end do
+   end do
+   ! replace bare Coulomb -> truncated Coulomb in reaction field to obtain truncated reaction field
+   do ig2=v_environ%cols(1),v_environ%cols(2)
+     bare_qpg_v2(:)=q_loc(:) + g_vec_loc(:,ig2)
+     do ig1=v_environ%rows(1),v_environ%rows(2)
+         bare_qpg_v1(:)=q_loc(:) + g_vec_loc(:,ig1)
+         v_environ%blc(ig1, ig2) = v_environ%blc(ig1, ig2) * \
+             dot_product(bare_qpg_v1, bare_qpg_v1) / dot_product(bare_qpg(iq, ig1), bare_qpg(iq, ig1))
+         v_environ%blc(ig1, ig2) = v_environ%blc(ig1, ig2) * \
+             dot_product(bare_qpg_v2, bare_qpg_v2) / dot_product(bare_qpg(iq, ig2), bare_qpg(iq, ig2))
+     end do
+   end do
+   ! add truncated Coulomb to truncated reaction field to obtain truncated screened interaction
+   do ig2=v_environ%cols(1),v_environ%cols(2)
+     do ig1=v_environ%rows(1),v_environ%rows(2)
+       if (ig1 == ig2) then
+         v_environ%blc(ig1, ig1) = v_environ(ig1) + 4*pi / dot_product(bare_qpg, bare_qpg)
+       end if
+     end do
+   end do
+ end if
+ !                                                                 
+ !                                                                 
 !*****************************************************************
  !                                                                 
  ! Once the kernel is inverted,                                   

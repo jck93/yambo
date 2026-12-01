@@ -39,7 +39,7 @@ subroutine col_driver(bare_NG,q)
  use vec_operate,   ONLY:iku_v_norm,sort
  use frequency,     ONLY:w_samp
  use D_lattice,     ONLY:DL_vol
- use R_lattice,     ONLY:d3q_factor,RIM_is_diagonal,RIM_qpg,bare_qpg,bare_qpg_untruncated,&
+ use R_lattice,     ONLY:d3q_factor,RIM_is_diagonal,RIM_qpg,bare_qpg,&
 &                        nqibz,g_vec,q_pt,nqbz,RIM_ng,RIM_n_rand_pts,&
 &                        bz_samp,q_norm,cutoff_presets,bare_qpg_d,&
 &                        cut_geometry,cut_is_slab,idir,q0_def_norm
@@ -168,21 +168,12 @@ subroutine col_driver(bare_NG,q)
  !
  if (.not.l_col_cut) then
    !
-   if (allocated(bare_qpg_untruncated)) then
-     YAMBO_FREE(bare_qpg_untruncated)
-   end if
    call cutoff_presets()
    if (allocated(bare_qpg) .and. size(bare_qpg)>0) bare_qpg(1,1)=q0_def_norm
    !
  else
    !
-   if (allocated(bare_qpg_untruncated)) then
-     YAMBO_FREE(bare_qpg_untruncated)
-   end if
-   YAMBO_ALLOC(bare_qpg_untruncated,(size(bare_qpg,1),size(bare_qpg,2)))
-   bare_qpg_untruncated=bare_qpg
    call cutoff_driver(q)
-   if (.not.l_col_cut) YAMBO_FREE(bare_qpg_untruncated)
    q_norm(1)=q0_def_norm
    !
  endif
